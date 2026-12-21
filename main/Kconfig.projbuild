@@ -1,0 +1,55 @@
+menu "PS Portal Jailbreak device"
+
+    config PSPP_AP_SSID
+        string "Access point SSID"
+        default "PSPortalJailbreak"
+        help
+            The standalone network the Portal joins. Keep the default unless
+            you have a reason: documentation and troubleshooting assume it.
+
+    config PSPP_AP_PASSWORD
+        string "Access point password (empty = open network)"
+        default ""
+        help
+            Empty (default) creates an open network: zero-friction joining on
+            the Portal, and the AP has no internet access, so the only thing
+            an interloper within WiFi range could do is browse the exploit
+            page and download the launcher APK.
+            Set 8-63 characters to force WPA2-PSK instead.
+
+    config PSPP_AP_CHANNEL
+        int "Access point channel"
+        default 1
+        range 1 13
+        help
+            WiFi channel for the access point. Change if channel 1 is noisy
+            in your environment; the Portal roams to whatever the AP picks.
+
+    config PSPP_MAX_CLIENTS
+        int "Maximum associated clients"
+        default 4
+        range 1 4
+        help
+            How many devices may join the AP at once. The Portal plus one
+            laptop (for adb / launcher download) is the expected case.
+
+    config PSPP_TX_POWER_QDBM
+        int "WiFi transmit power (in 0.25 dBm units)"
+        default 34
+        range 8 84
+        help
+            Maximum transmit power for the access point, in the driver's
+            native 0.25 dBm units: 34 = 8.5 dBm (default), 84 = 21 dBm.
+            Counter-intuitively these boards must NOT be pushed to full
+            power: SuperMini/Mini-class ESP32-C3 boards distort their RF
+            above roughly 10 dBm (antenna mismatch / 3.3 V rail droop), so
+            beacons and probe responses come out garbled and the AP is
+            invisible to every scanner even though the firmware logs
+            "AP up" — while the same board receives perfectly fine.
+            8.5 dBm is the value proven to make the AP reliably visible
+            (verified on esp32-ldn-civ7 and on this device). Raise it
+            only in small steps if you need more range and your board has
+            a clean power rail and antenna. The driver snaps to its
+            internal table; the boot log prints what was applied.
+
+endmenu

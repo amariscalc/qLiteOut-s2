@@ -1,0 +1,11 @@
+# PS Portal jailbreak device — 4 MB flash layout (ESP32-C3-mini baseline).
+#
+# The launcher partition is flashed separately by tools/build_and_flash.py
+# (esptool write_flash 0x300000). It may be left blank (--no-apk default):
+# the firmware then answers 404 on /launcher.apk and everything else works.
+#
+# Name,     Type, SubType, Offset,   Size,     Flags
+nvs,        data, nvs,     0x9000,   0x6000,
+phy_init,   data, phy,     0xF000,   0x1000,
+factory,    app,  factory, 0x10000,  0x2F0000,
+launcher,   data, 0x20,    0x300000, 0x100000,

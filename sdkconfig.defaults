@@ -1,0 +1,43 @@
+# PS Portal jailbreak device — base SDK configuration (ESP32-C3, 4 MB flash).
+# Target itself is set with `idf.py set-target esp32c3` (build_and_flash.py
+# does this automatically on first build).
+
+# --- Flash: 4 MB DIO boards (ESP32-C3 supermini/mini class) ---------------
+CONFIG_ESPTOOLPY_FLASHSIZE_4MB=y
+CONFIG_ESPTOOLPY_FLASHMODE_DIO=y
+
+# --- Partition table -------------------------------------------------------
+CONFIG_PARTITION_TABLE_CUSTOM=y
+CONFIG_PARTITION_TABLE_CUSTOM_FILENAME="partitions.csv"
+
+# --- CPU -------------------------------------------------------------------
+CONFIG_ESP_DEFAULT_CPU_FREQ_MHZ_160=y
+
+# --- HTTP server buffers ----------------------------------------------------
+# Telemetry POSTs attach the WebView cookie jar, which exceeds the 1024 B
+# default and triggers HTTP 431. 8 KiB gives ample headroom.
+CONFIG_HTTPD_MAX_REQ_HDR_LEN=8192
+CONFIG_HTTPD_MAX_URI_LEN=1024
+
+# --- Socket table ------------------------------------------------------------
+# Each httpd instance reserves max_open_sockets + 3 lwIP sockets (1 listen +
+# 2 UDP control). HTTP(4+3) + HTTPS(3+3) + DNS(1) = 14, which over-commits the
+# default 10-socket table: accept() then fails with ENFILE (errno 23) exactly
+# when the Portal bursts TLS connections, and the "View details" WebView gets
+# no socket. 16 restores headroom. The sockets[] array itself is ~30 B/slot;
+# the real RAM cost is per ACTIVE connection (capped by httpd max_open_sockets,
+# ~40 kB per TLS socket on the ~150 kB heap), so enlarging the table is nearly
+# free and does not by itself increase RAM use.
+CONFIG_LWIP_MAX_SOCKETS=16
+
+# --- mbedTLS ----------------------------------------------------------------
+# The device must verify signatures made by the P-384 eMudhra intermediate
+# (EM OV TLS CA - G3C) and serve our P-256 leaf. Enable both curves
+# explicitly; SECP384R1 is not always on by default.
+CONFIG_MBEDTLS_ECP_DP_SECP256R1_ENABLED=y
+CONFIG_MBEDTLS_ECP_DP_SECP384R1_ENABLED=y
+# Hardware AES accelerates the TLS record layer on the C3.
+CONFIG_MBEDTLS_HARDWARE_AES=y
+# Keep mbedTLS debug logging off in normal builds: level-3 UART output stalls
+# the httpd task during TLS handshakes and trips task_wdt.
+# CONFIG_MBEDTLS_DEBUG is not set

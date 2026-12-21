@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>PS Portal</title>
+<style>
+  :root { color-scheme: dark; }
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    height: 100%;
+    background: #0b0f14;
+    color: #eef2f8;
+    font-family: -apple-system, "Segoe UI", Roboto, system-ui, sans-serif;
+  }
+  body {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    overflow: hidden;
+    user-select: none;
+    -webkit-user-select: none;
+  }
+  main {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 38px;
+    padding: 24px;
+  }
+  .ip {
+    font: 600 18px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
+    color: #8b97ab;
+    letter-spacing: .04em;
+  }
+  button {
+    appearance: none;
+    border: 0;
+    outline: 0;
+    min-width: 360px;
+    height: 92px;
+    padding: 0 48px;
+    border-radius: 22px;
+    font: 700 28px/1 -apple-system, "Segoe UI", Roboto, system-ui, sans-serif;
+    color: #fff;
+    background: #2f7df6;
+    box-shadow: 0 12px 32px rgba(47, 125, 246, .35);
+    transition: transform .12s ease, background .2s ease, box-shadow .2s ease;
+    cursor: pointer;
+  }
+  button:active:not(:disabled) { transform: scale(.97); }
+  button:disabled { cursor: default; }
+  button.busy {
+    background: #3b4658;
+    box-shadow: none;
+  }
+  button.done {
+    background: #1f9d57;
+    box-shadow: 0 12px 32px rgba(31, 157, 87, .32);
+  }
+</style>
+</head>
+<body>
+<main>
+  <div class="ip">{{CLIENT}}</div>
+  <button id="jb" type="button">Jailbreak</button>
+</main>
+<script>
+window.PSP_CLEAN = true;
+window.PSP = {
+  report: function () {},
+  log: function () {},
+  markSync: function () {},
+  heap: function () { return ""; }
+};
+</script>
+<script src="/v8prim.js"></script>
+<script src="/root_adb_payload.js?v=20261221c"></script>
+<script src="/root_adb.js?v=20261221c"></script>
+<script src="/root_ui.js?v=20261221c"></script>
+</body>
+</html>
