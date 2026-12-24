@@ -40,7 +40,7 @@
     return s;
   }
 
-  var ROOT_DEX_SIZE = 49460; /* RootAdb classes.dex uncompressed */
+  var ROOT_DEX_SIZE = 58908; /* RootAdb classes.dex uncompressed */
 
   /* Same 117-byte wat module as tier1_cx; see tools/build_cx_module.py. */
   var MODULE = new Uint8Array([

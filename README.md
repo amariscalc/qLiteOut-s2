@@ -4,9 +4,15 @@ Standalone ESP32-C3 firmware that achieves **temporary (RAM-only) root** and wir
 
 ## Firmware Compatibility
 
-- **5.1.0:** Verified working.
+- **5.1.0:** Verified working (original signature fast path preserved).
 - **6.x.x:** Likely works (unverified).
+- **7.3.0:** Runtime kernel-layout discovery added 2026-12-22 (banner /
+  `init_task` / `selinux_state` scan); **not yet hardware-verified** on 7.3.0.
 - **Higher firmware:** May require new exploration work.
+
+When building for a tester, pass `--adbkey <tester-adbkey.pub>` (or have the
+tester build/flash locally) so the tester's host ADB key is the one injected
+into `/data/misc/adb/adb_keys`.
 
 ## Hardware & Prerequisites
 
