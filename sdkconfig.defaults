@@ -41,3 +41,10 @@ CONFIG_MBEDTLS_HARDWARE_AES=y
 # Keep mbedTLS debug logging off in normal builds: level-3 UART output stalls
 # the httpd task during TLS handshakes and trips task_wdt.
 # CONFIG_MBEDTLS_DEBUG is not set
+
+# --- S2 Mini: consola por USB-OTG (GPIO19/20) ------------------------------
+# La S2 Mini no tiene USB-Serial-JTAG como el C3; el USB-C va directo a
+# GPIO19/20 (USB-OTG). Para que idf.py monitor/flash funcione por USB,
+# usamos la consola USB CDC.
+CONFIG_ESP_CONSOLE_USB_CDC=y
+CONFIG_ESP_CONSOLE_UART_DEFAULT=n

@@ -194,7 +194,7 @@ def main() -> None:
 
     # 4. Firmware build (set-target on first run).
     if not (PROJ / "sdkconfig").exists():
-        run(["idf.py", "-C", PROJ, "set-target", "esp32c3"])
+        run(["idf.py", "-C", PROJ, "set-target", "esp32s2"])
     run(["idf.py", "-C", PROJ, "build"])
 
     if args.no_flash:
@@ -211,7 +211,7 @@ def main() -> None:
 
     # 6. Launcher APK into its own partition (already verified in step 2).
     if apk is not None:
-        run([sys.executable, "-m", "esptool", "--chip", "esp32c3",
+        run([sys.executable, "-m", "esptool", "--chip", "esp32s2",
              "-p", port, "write_flash", APK_PARTITION_OFFSET, apk])
 
     print("\ndone. Join the 'PSPortalJailbreak' WiFi network from the Portal "
