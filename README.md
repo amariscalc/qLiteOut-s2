@@ -1,77 +1,132 @@
-# PlayStation Portal Temporary Root (ESP32-C3)
+# qLiteOut-s2 — PlayStation Portal Temporary Root (ESP32-S2 Mini)
 
-Standalone ESP32-C3 firmware that achieves **temporary (RAM-only) root** and wireless ADB on the PlayStation Portal over an isolated WiFi AP (`PSPortalJailbreak`, `192.168.4.1`) with local DNS, SNTP, HTTP/HTTPS, and an optional flash partition for a launcher APK. Rebooting the Portal returns it to stock.
+ESP32-S2 Mini port of the standalone PlayStation Portal temporary-root firmware. It hosts an isolated Wi-Fi access point (`PSPortalJailbreak`, gateway `192.168.4.1`) with local DNS, SNTP and HTTP/HTTPS services, and optionally stores the Vulcan launcher APK in flash.
 
-## Firmware Compatibility
+The payload provides **temporary, RAM-only root access** and enables wireless ADB on supported PlayStation Portal firmware. Rebooting the Portal returns it to its original state.
 
-- **5.1.0:** Verified working (original signature fast path preserved).
-- **6.x.x:** Likely works (unverified).
-- **7.3.0:** WIP in 7_3_0_WIP folder which achieves ADB
-- **Higher firmware:** May require new exploration work.
+> **Port status:** The build script targets **ESP32-S2**. The project is a port, and functionality on ESP32-S2 Mini has not been independently verified by this README. Verify the firmware revision and actual behavior before treating a feature as confirmed.
 
-When building for a tester, pass `--adbkey <tester-adbkey.pub>` (or have the
-tester build/flash locally) so the tester's host ADB key is the one injected
-into `/data/misc/adb/adb_keys`.
+## Compatibility
 
-## Hardware & Prerequisites
+### Hardware
+- **Target board:** LOLIN S2 Mini or compatible ESP32-S2 Mini with **4 MB flash**.
+- **Connection:** USB data cable to the board's native USB (USB-OTG) connector.
+- **USB console:** ESP32-S2 uses USB CDC on GPIO19/GPIO20; unlike ESP32-C3, it does not have the same integrated USB-Serial-JTAG peripheral.
+- **Wi-Fi:** 2.4 GHz access point.
 
-- **Board:** ESP32-C3 dev board with 4 MB flash (DIO 80 MHz) + data USB cable
-- **Host:** [ESP-IDF v6.1](https://docs.espressif.com/projects/esp-idf/en/v6.1/esp32c3/get-started/), Python 3, OpenSSL, and `~/.android/adbkey.pub` (created by `adb start-server`, or pass `--adbkey <path>`)
+### PlayStation Portal firmware
 
-## Build & Flash
+| Portal version | Project status |
+| --- | --- |
+| 5.1.0 | Verified by the original firmware implementation; verify again on this S2 port. |
+| 6.x.x | Potentially compatible; unverified. |
+| 7.3.0 | Experimental work in [`7_3_0_WIP/`](7_3_0_WIP/); not a confirmed full-root release. |
+| Other versions | Not confirmed. May require additional research. |
+
+## Requirements
+
+- [ESP-IDF](https://docs.espressif.com/projects/esp-idf/en/stable/esp32s2/get-started/) (the project previously used v6.1; match your installed IDF to the source).
+- Python 3 and OpenSSL.
+- An ADB host key, normally `~/.android/adbkey.pub`. Generate it with `adb start-server` if needed.
+- A serial/USB device port for flashing.
+
+## Build and flash
+
+Clone the project and run the supplied build helper:
 
 ```bash
-# Standard build + flash
+git clone https://github.com/amariscalc/qLiteOut-s2.git
+cd qLiteOut-s2
+
+# Build without a connected board
+python3 tools/build_and_flash.py --no-flash
+
+# Build and flash using the S2 Mini USB port
 python3 tools/build_and_flash.py --port <PORT>
 
-# Build + flash with bundled Vulcan launcher APK (0x300000)
+# Build and flash with the optional launcher APK
 python3 tools/build_and_flash.py --apk --port <PORT>
 
-# Build only (no board attached)
-python3 tools/build_and_flash.py --no-flash
+# Inject a specific tester's ADB public key
+python3 tools/build_and_flash.py --adbkey /path/to/adbkey.pub --port <PORT>
 ```
 
-`build_and_flash.py` performs:
-1. `tools/make_certs.py` — fetches the mitmproxy v12.3.1 intermediate chain into `.cache/` (SHA-256 verified, never committed; pass `--chain <path>` for offline builds) and mints a fresh 365-day P-256 leaf (backdated 2 days) into `certs/`.
-2. `tools/make_web_content.py` — embeds `www/`, `payloads/info.json.jwt`, and `certs/` into `main/generated/web_content.{c,h}`, injecting your local `~/.android/adbkey.pub` at build time.
-3. `idf.py build` and `idf.py flash` (plus `esptool write_flash 0x300000` when `--apk` is passed).
+Replace `<PORT>` with your device, such as `COM8` on Windows or `/dev/ttyACM0` on Linux. The actual port varies by system and USB mode.
 
-### Flashing Prebuilt Binaries
+On the first build, `tools/build_and_flash.py` selects `esp32s2` with `idf.py set-target`. It generates certificates, embeds the web assets and ADB public key, compiles with ESP-IDF and flashes the firmware. With `--apk`, it additionally verifies and flashes the optional Vulcan launcher APK.
 
-| Address | File |
-|---|---|
-| `0x0` | `bootloader.bin` |
-| `0x8000` | `partition-table.bin` |
-| `0x10000` | `esp32_psportal.bin` |
-| `0x300000` *(optional)* | `vulcan-launcher.apk` |
+**Important for an existing build directory:** If this checkout was previously built for ESP32-C3, remove stale build configuration or explicitly run `idf.py set-target esp32s2` in the ESP-IDF environment before rebuilding. The helper selects the target automatically only when no `sdkconfig` exists.
+
+### Native USB flashing (S2 Mini)
+
+If the board is not detected, enter download mode using its **BOOT** and **RESET** buttons: hold BOOT, press and release RESET, then release BOOT. Recheck which port appears. After flashing, the USB CDC console may enumerate with a different port; a USB connection does not by itself guarantee that the application is running.
+
+For logs, after flashing and with ESP-IDF active:
+
+```bash
+idf.py -p <PORT> monitor
+```
+
+If `monitor` cannot open the port after reboot, recheck the USB CDC configuration and the port assigned by the operating system.
+
+### Optional APK and flash layout
+
+This repository's 4 MB partition layout is defined in [`partitions.csv`](partitions.csv).
+
+| Flash offset | Contents |
+| --- | --- |
+| `0x0` | ESP32-S2 bootloader output |
+| `0x8000` | Partition table |
+| `0x10000` | Application image |
+| `0x300000` | Optional `vulcan-launcher.apk` |
+
+Prefer `idf.py flash` or the helper for normal flashing instead of manually guessing which generated binary files to use. The optional APK partition can remain empty. The APK version and SHA-256 are pinned by `tools/build_and_flash.py`.
 
 ## Usage
 
-1. Power the ESP32-C3 and join WiFi network **`PSPortalJailbreak`** (open, no internet).
-2. Open **Settings → System → Software Update**, then tap **View details**.
-3. Wait for the page to complete. Status page for diagnostics: `http://192.168.4.1/`.
-4. Connect from a host on the same AP:
+1. Power the ESP32-S2 Mini and wait for its `PSPortalJailbreak` Wi-Fi network.
+2. Connect the PlayStation Portal to that isolated network (no internet access).
+3. On the Portal open **Settings → System → Software Update → View details**.
+4. Let the local update-details page complete. For basic diagnostics, open `http://192.168.4.1/` on a device connected to the same AP.
+5. On a host connected to the same AP, attempt the wireless ADB connection:
+
    ```bash
    adb connect 192.168.4.2:5555
+   adb devices
    ```
 
-All changes on the target device are RAM-only and revert on reboot.
+Use the matching ADB public key when generating the payload. ADB availability depends on the Portal version and whether the payload ran successfully.
+
+**Scope:** Root changes on the Portal are temporary and revert when it reboots. Flashing the ESP32-S2 Mini, however, changes the board's persistent flash.
 
 ## Configuration
 
-Run `idf.py menuconfig` → *PS Portal Jailbreak device*:
+Use `idf.py menuconfig` → **PS Portal Jailbreak device**.
 
-| Option | Default | Notes |
-|---|---|---|
-| `PSPP_AP_SSID` | `PSPortalJailbreak` | SoftAP SSID |
-| `PSPP_AP_PASSWORD` | *(empty = open)* | 8–63 chars enables WPA2-PSK |
+| Option | Default | Description |
+| --- | --- | --- |
+| `PSPP_AP_SSID` | `PSPortalJailbreak` | Wi-Fi access-point name |
+| `PSPP_AP_PASSWORD` | Empty | Open AP by default; 8–63 characters enables WPA2-PSK |
 | `PSPP_AP_CHANNEL` | `1` | 2.4 GHz channel |
-| `PSPP_MAX_CLIENTS` | `4` | Max concurrent stations |
-| `PSPP_TX_POWER_QDBM` | `34` (8.5 dBm) | Kept low to avoid RF distortion on SuperMini boards |
+| `PSPP_MAX_CLIENTS` | `4` | Maximum associated clients |
+| `PSPP_TX_POWER_QDBM` | `34` | Transmit power in 0.25 dBm units (34 = 8.5 dBm) |
 
-## Layout
+The transmit-power setting is inherited from the earlier ESP32-C3 implementation. Its RF performance recommendations have **not** been validated for every ESP32-S2 Mini board.
 
-- `main/` — SoftAP (`wifi_ap.c`), DNS responder (`dns_server.c`), SNTP responder (`ntp_server.c`), HTTP/HTTPS server (`http_server.c`), APK flash-partition reader (`apk_store.c`).
-- `tools/` — certificate generator (`make_certs.py`), asset embedder (`make_web_content.py`), build/flash driver (`build_and_flash.py`).
-- `www/` — static web assets and prebuilt payloads (`__ADB_PUB_KEY__` injected at build time).
-- `payloads/` — update manifest JWT.
+## Repository layout
+
+- [`main/`](main/) — ESP-IDF application, Wi-Fi AP, DNS, SNTP, HTTP/HTTPS and APK partition support.
+- [`tools/`](tools/) — `build_and_flash.py`, certificate generation and web-content embedding.
+- [`www/`](www/) — Hosted web interface and payload assets.
+- [`payloads/`](payloads/) — Update manifest and related payload data.
+- [`7_3_0_WIP/`](7_3_0_WIP/) — Experimental work for Portal 7.3.0.
+- [`sdkconfig.defaults`](sdkconfig.defaults) — ESP-IDF defaults, including native USB CDC settings.
+- [`partitions.csv`](partitions.csv) — 4 MB partition map.
+
+## Notes for maintainers
+
+The main build helper and optional APK flashing command now target `esp32s2`. Some inherited comments in `CMakeLists.txt`, `sdkconfig.defaults`, `partitions.csv`, `main/Kconfig.projbuild` and the helper still mention ESP32-C3. Those comments are legacy documentation, **not** a request to change the build target back to ESP32-C3. Test the port before publishing confirmed S2-specific compatibility claims.
+
+## Credits and disclaimer
+
+Based on the original PlayStation Portal temporary-root implementation, adapted here for ESP32-S2 Mini. This is a community research project, not an official Sony product. Use only on devices you own or are authorized to test.
