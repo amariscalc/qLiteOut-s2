@@ -129,4 +129,6 @@ The main build helper and optional APK flashing command now target `esp32s2`. So
 
 ## Credits and disclaimer
 
-Based on the original PlayStation Portal temporary-root implementation, adapted here for ESP32-S2 Mini. This is a community research project, not an official Sony product. Use only on devices you own or are authorized to test.
+Special thanks to **[@sy1ens](https://x.com/sy1ens)**, the original author of qLiteOut, for the research, development, time and effort behind the project. All credit for the original implementation goes to its author.
+
+This repository is an independent ESP32-S2 Mini port maintained by [amariscalc](https://github.com/amariscalc). This is a community research project, not an official Sony product. Use only on devices you own or are authorized to test.
